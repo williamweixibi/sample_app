@@ -1,0 +1,12 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+httpx==0.27.2
+psycopg[binary]==3.2.3
+reportlab==4.2.5
+python-multipart==0.0.20
+databricks-sdk==0.40.0
+# DBSQL Thrift connector for Page 1's SQL Warehouse auth path. Mirrors
+# the auth pattern used in databricks-tracking-app/app/db_connections.py:
+# the app's SP gets a Bearer token via WorkspaceClient.config.authenticate()
+# and passes it to databricks.sql.connect() as access_token.
+databricks-sql-connector>=3.0.0

@@ -1,0 +1,242 @@
+/* Plain CSS only -- anything that needs Tailwind @apply lives in the
+ * <style type="text/tailwindcss"> block in index.html, because the
+ * Tailwind Play CDN only processes that block (NOT external .css files). */
+
+/* Inline SVG icons inside buttons get a consistent size + stroke. */
+.btn > svg, .nav-btn > svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.btn-sm   > svg { width: 0.85rem; height: 0.85rem; }
+.btn-icon > svg { width: 1rem;    height: 1rem; }
+.btn-lg   > svg { width: 1.1rem;  height: 1.1rem; }
+
+/* Custom dropdown arrow for <select>. We control colour via stroke= so it
+ * stays consistent with the rest of the slate palette. */
+select.select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 2rem;
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 14px 14px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+}
+
+/* Health badge dot colours match the data-state attribute set in JS. */
+#healthBadge[data-state="ok"]    span:first-child { background-color: #10B981; }
+#healthBadge[data-state="warn"]  span:first-child { background-color: #F59E0B; }
+#healthBadge[data-state="error"] span:first-child { background-color: #F43F5E; }
+
+/* Animations ------------------------------------------------------------- */
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.toast { animation: toast-in 220ms ease-out; }
+
+@keyframes page-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page { animation: page-fade 180ms ease-out; }
+
+/* Reduce-motion users get no transforms/animations. */
+@media (prefers-reduced-motion: reduce) {
+  .btn, .col-chip, .nav-btn, .toast, .page { animation: none !important; transition: none !important; }
+}
+
+/* Code font -- works without Tailwind too. */
+code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+
+/* ===================================================================== */
+/* Page 3 -- Business Manager Monthly Bonus Summary sheet                */
+/* ===================================================================== */
+
+.bm-sheet {
+  --bm-navy: #1f4e79;
+  --bm-green: #6e8b3d;
+  --bm-shade: #fbe6d4;
+  --bm-line: #c9d2dc;
+  background: #ffffff;
+  color: #1b2733;
+  position: relative;
+}
+.bm-sheet[aria-busy="true"] { opacity: 0.55; pointer-events: none; }
+
+.bm-sheet-title {
+  background: var(--bm-navy);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: 0.01em;
+  padding: 0.6rem 0.95rem;
+}
+
+/* Top band */
+.bm-top {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.1fr) minmax(200px, 0.8fr);
+  gap: 1.25rem;
+  padding: 1rem 0.85rem 1.25rem;
+  align-items: start;
+}
+@media (max-width: 1000px) { .bm-top { grid-template-columns: 1fr; } }
+
+.bm-summary-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1rem; }
+.bm-pair { display: flex; flex-direction: column; }
+.bm-field-label {
+  background: var(--bm-navy);
+  color: #fff;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  min-height: 1.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.5rem;
+  border-radius: 2px 2px 0 0;
+  line-height: 1.2;
+}
+.bm-field-box {
+  border: 1px solid var(--bm-line);
+  border-top: none;
+  min-height: 2.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1b2733;
+  padding: 0.55rem 0.6rem;
+  background: #fff;
+  text-align: center;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* Payment table */
+.bm-payment-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-style: italic; color: #44525f; }
+.bm-payment-table th, .bm-payment-table td { padding: 0.5rem 0.65rem; border-bottom: 1px solid #eef1f4; vertical-align: middle; text-align: center; line-height: 1.25; }
+.bm-payment-table thead th { border-bottom: none; font-style: normal; padding-top: 0.3rem; padding-bottom: 0.3rem; }
+.bm-pay-amt { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; width: 96px; }
+.bm-payment-table .bm-row-strong td { font-style: normal; font-weight: 700; color: #1b2733; border-top: 1px solid #b9c2cc; }
+.bm-payment-table .bm-row-shaded td { background: var(--bm-shade); padding-top: 0.6rem; padding-bottom: 0.6rem; }
+.bm-payment-table .bm-row-muted td { color: #97a2ad; }
+
+/* Brand block */
+.bm-brand { display: flex; flex-direction: column; align-items: flex-end; gap: 0.6rem; }
+.bm-brand-logo-img { display: block; height: 46px; width: auto; max-width: 100%; object-fit: contain; }
+.bm-brand-icons { display: flex; gap: 0.4rem; }
+.bm-brand-icon {
+  width: 2.1rem; height: 2.1rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--bm-navy); color: #fff; font-size: 0.95rem;
+}
+
+/* Element cards */
+.bm-elements { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 0.75rem; padding: 0 0.85rem 1.25rem; }
+@media (max-width: 760px) { .bm-elements { grid-template-columns: repeat(2, 1fr); } }
+.bm-elem { border: 1px solid var(--bm-line); border-radius: 3px; overflow: hidden; text-align: center; background: #fff; }
+.bm-elem-cadence {
+  background: var(--bm-navy); color: #fff; font-size: 0.6875rem; font-weight: 700;
+  min-height: 1.6rem; display: flex; align-items: center; justify-content: center;
+  padding: 0.35rem 0.4rem; line-height: 1.2;
+}
+.bm-elem-title {
+  background: #eef2f6; font-size: 0.75rem; font-weight: 700; color: #1b2733;
+  padding: 0.55rem 0.6rem; min-height: 2.9rem; line-height: 1.2;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; overflow-wrap: anywhere; hyphens: auto;
+}
+.bm-elem-ote-label { font-size: 0.75rem; color: #6b7783; padding: 0.55rem 0.4rem 0.15rem; text-align: center; }
+.bm-elem-ote { font-size: 0.9375rem; font-weight: 600; min-height: 1.9rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0.15rem 0.4rem 0.55rem; line-height: 1.25; overflow-wrap: anywhere; }
+.bm-elem-payout-head {
+  background: var(--bm-green); color: #fff; font-size: 0.75rem; font-weight: 700;
+  min-height: 1.6rem; display: flex; align-items: center; justify-content: center;
+  padding: 0.35rem 0.4rem; margin-top: 0.2rem; text-align: center;
+}
+.bm-elem-payout { font-size: 0.9375rem; font-weight: 600; min-height: 2.1rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0.55rem 0.4rem; line-height: 1.25; overflow-wrap: anywhere; }
+
+/* Bonus tables (F&I + Chassis) */
+.bm-bonus { padding: 0 0.85rem 1rem; }
+.bm-bonus-title { background: var(--bm-navy); color: #fff; font-size: 0.8125rem; font-weight: 700; text-align: center; padding: 0.45rem; }
+.bm-bonus-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.75rem; }
+.bm-bonus-table th { background: #eef2f6; color: #1b2733; font-weight: 700; text-align: center; vertical-align: middle; padding: 0.55rem 0.4rem; border: 1px solid var(--bm-line); line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.bm-bonus-table td { text-align: center; vertical-align: middle; padding: 0.7rem 0.4rem; border: 1px solid var(--bm-line); font-weight: 600; height: 3rem; line-height: 1.25; overflow-wrap: anywhere; }
+
+/* Empty-value warning marker (matches the source sheet's red triangles) */
+.bm-warn { color: #e23b2e; font-size: 1.15rem; line-height: 1; }
+
+/* BM bonus -- approval workflow */
+.bm-approvals { display: flex; flex-direction: column; gap: 0.5rem; }
+.bm-approval-step {
+  display: flex; align-items: center; gap: 0.85rem;
+  padding: 0.7rem 0.85rem; border: 1px solid #e2e8f0; border-radius: 0.6rem;
+  background: #fff; transition: border-color 120ms, background 120ms;
+}
+.bm-approval-step.is-active { border-color: #2563eb; box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15); }
+.bm-approval-step.is-approved { border-color: #16a34a; background: #f0fdf4; }
+.bm-approval-step.is-locked { opacity: 0.6; }
+.bm-approval-num {
+  flex: 0 0 auto; width: 1.9rem; height: 1.9rem; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.85rem; color: #fff; background: #94a3b8;
+}
+.bm-approval-step.is-active .bm-approval-num { background: #2563eb; }
+.bm-approval-step.is-approved .bm-approval-num { background: #16a34a; }
+.bm-approval-main { flex: 1 1 auto; min-width: 0; }
+.bm-approval-role { font-weight: 600; color: #0f172a; font-size: 0.92rem; }
+.bm-approval-meta { font-size: 0.75rem; color: #64748b; }
+.bm-approval-control { display: flex; align-items: center; gap: 0.5rem; }
+.bm-approval-name { width: 12rem; max-width: 40vw; }
+.bm-approval-btn { white-space: nowrap; }
+@media (max-width: 640px) {
+  .bm-approval-step { flex-wrap: wrap; }
+  .bm-approval-control { width: 100%; }
+  .bm-approval-name { flex: 1 1 auto; width: auto; max-width: none; }
+}
+
+/* Bulk approvals page */
+.bulk-textarea { height: auto; min-height: 3.2rem; padding-top: 0.5rem; padding-bottom: 0.5rem; resize: vertical; line-height: 1.4; }
+.bulk-toolbar { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; padding-bottom: 0.25rem; border-bottom: 1px solid #e2e8f0; }
+.bulk-selectall { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 600; color: #334155; cursor: pointer; }
+.bulk-toolbar-actions { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.bulk-check { width: 1.05rem; height: 1.05rem; accent-color: #2563eb; cursor: pointer; }
+
+.bulk-rows { display: flex; flex-direction: column; gap: 0.5rem; }
+.bulk-row {
+  display: flex; align-items: center; gap: 0.95rem;
+  padding: 0.7rem 0.95rem; border: 1px solid #e2e8f0; border-radius: 0.6rem;
+  background: #fff; transition: border-color 120ms, background 120ms, opacity 120ms;
+}
+.bulk-row.is-approved { border-color: #16a34a; background: #f0fdf4; }
+.bulk-row.is-rejected { border-color: #e11d48; background: #fef2f2; }
+.bulk-row.is-deselected { opacity: 0.5; }
+.bulk-emp { flex: 0 0 auto; min-width: 6rem; font-weight: 700; font-size: 0.95rem; color: #0f172a; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.bulk-tpd-wrap { flex: 1 1 auto; min-width: 0; }
+.bulk-tpd-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; font-weight: 600; }
+.bulk-tpd { font-size: 1.15rem; font-weight: 700; color: #0f172a; }
+.bulk-tpd-missing { font-size: 0.9rem; font-weight: 600; color: #e23b2e; }
+.bulk-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 0.5rem; }
+@media (max-width: 640px) {
+  .bulk-row { flex-wrap: wrap; }
+  .bulk-emp { min-width: 0; }
+  .bulk-actions { width: 100%; justify-content: flex-end; }
+}
+
+/* Offscreen host used to rasterize a full-width bonus sheet per employee for
+   the combined PDF export. Positioned off-canvas (not display:none, which
+   would give html2canvas a zero-size box). Width >1000px keeps the sheet's
+   three-column desktop layout. */
+.pdf-render-host {
+  position: fixed; left: -10000px; top: 0; z-index: -1;
+  width: 1040px; background: #fff; pointer-events: none;
+}

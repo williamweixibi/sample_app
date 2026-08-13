@@ -1,0 +1,132 @@
+# Databricks Apps configuration for the Lithia Variable Calculator App.
+#
+# === HOW AUTHENTICATION WORKS ===============================================
+#
+# This app is fully NATIVE — no hardcoded tokens, no service-principal secrets
+# baked into the code. Two auth pathways are used, and which one applies is
+# decided per request:
+#
+#   1. ON-BEHALF-OF-USER (OBO)  -- preferred for any user-driven action
+#      Databricks Apps forwards the signed-in user's OAuth token to the app
+#      on every request via the `X-Forwarded-Access-Token` header. The app
+#      uses THAT TOKEN to call Databricks APIs (Unity Catalog, Pipelines,
+#      Lakebase Postgres), so every action runs with the calling user's own
+#      permissions. This is what gives you "anyone can use the app with their
+#      own credentials" — there's no shared service account.
+#
+#   2. APP SERVICE PRINCIPAL (M2M, fallback)
+#      For background operations or unauthenticated probes, Databricks Apps
+#      auto-injects DATABRICKS_CLIENT_ID / DATABRICKS_CLIENT_SECRET / 
+#      DATABRICKS_HOST. The app exchanges these for a short-lived OAuth
+#      token at /oidc/v1/token (scope=all-apis). Used only for endpoints
+#      that explicitly need the app identity (e.g. health checks).
+#
+# Per-user scope authorizations the app requests in the Apps UI:
+#   sql              -- query Lakebase Postgres on behalf of the user
+#   pipelines        -- list + start DLT pipelines the user authors
+#   unity-catalog    -- browse catalogs / schemas / volumes
+#   files.read       -- list files inside a volume
+#
+# === LAKEBASE BINDING =======================================================
+#
+# Page 2 connects to Lakebase the SAME WAY as Merchant-View-Lakebase:
+# psycopg2.connect(host=PGHOST, port=PGPORT, user=<user_email>,
+#                  password=<user_oauth_token>, sslmode='require').
+#
+# PGHOST / PGPORT / PGDATABASE / PGSSLMODE are auto-injected by Databricks
+# Apps ONLY when you bind a Lakebase database to the app. One-time setup:
+#   Databricks UI -> Apps -> this app -> Resources -> Add resource ->
+#   "Database" -> pick the Lakebase instance -> Save & redeploy.
+#
+# After binding, /api/lakebase/health will report binding.present = true.
+# Until then, page 2 surfaces a clear "no binding" message.
+# ===========================================================================
+
+command:
+  - python
+  - -m
+  - uvicorn
+  - app:app
+  - --host
+  - 0.0.0.0
+  - --port
+  - "8000"
+
+env:
+  - name: PORT
+    value: "8000"
+
+  # === SQL WAREHOUSE BINDING (Page 1) =====================================
+  # Mirrors the pattern from databricks-tracking-app/app/app.yaml. Binding
+  # a SQL warehouse here does two important things:
+  #
+  #   1. Sets the WAREHOUSE_ID env var inside the app's runtime to the
+  #      warehouse's ID. The backend uses it to:
+  #         - pre-select the bound warehouse in the dropdown on page load,
+  #         - default to it when listing catalogs/schemas/volumes/preview.
+  #
+  #   2. Auto-grants the app's service principal CAN USE on that
+  #      warehouse. THIS IS THE GRANT THAT WAS MISSING and that caused
+  #      Page 1's "not authenticating" failures. With the binding in
+  #      place, no manual permission flips are needed for the warehouse
+  #      itself.
+  #
+  # One-time UI setup BEFORE deploy (or the `valueFrom: sql-warehouse`
+  # below is a no-op):
+  #   Apps -> this app -> Edit -> Resources -> Add resource ->
+  #     "SQL warehouse" -> pick a warehouse -> name it "sql-warehouse"
+  #     -> Save -> redeploy.
+  #
+  # The string after `valueFrom:` MUST match the resource name you
+  # entered in the Apps UI. We use "sql-warehouse" by convention.
+  # ========================================================================
+  - name: WAREHOUSE_ID
+    valueFrom: sql-warehouse
+
+  # === CRITICAL: do NOT hardcode DATABRICKS_HOST here. ====================
+  # Databricks Apps auto-injects DATABRICKS_HOST, DATABRICKS_CLIENT_ID, and
+  # DATABRICKS_CLIENT_SECRET as a matched triple for THIS workspace. If
+  # app.yaml hardcodes a different value, app.yaml wins -- and then we'd
+  # send this workspace's credentials to that workspace's /oidc/v1/token
+  # endpoint, which rejects them as belonging to a different tenant
+  # (invalid_client / "Client authentication failed"). That same mismatch
+  # also kills user OBO calls because the forwarded user token is bound to
+  # the deploying workspace.
+  #
+  # For LOCAL DEVELOPMENT only, export DATABRICKS_HOST in your shell:
+  #   export DATABRICKS_HOST="https://<your-workspace>.cloud.databricks.com"
+  # The platform never injects an env var locally, so the shell value is
+  # what app.py sees.
+  # =======================================================================
+
+  # PDF branding (override per-deployment if desired).
+  - name: APP_TITLE
+    value: "Lithia Variable Calculator App"
+  - name: APP_SUBTITLE
+    value: "Variable Cost Worksheet"
+
+# ---------------------------------------------------------------------------
+# User-authorization scopes
+# ---------------------------------------------------------------------------
+#
+# As of March 2026 these are NOT configured in app.yaml -- they're set in
+# the Databricks UI:
+#
+#   Apps  ->  this app  ->  Edit  ->  "User authorization"  ->  + Add scope
+#
+# Required preview flip first: workspace admin must enable
+#   "On-Behalf-Of User Authorization"  (Settings -> Previews).
+#
+# Scopes this app needs (least-privilege list):
+#   sql                       -- Lakebase Postgres queries on page 2
+#   files.files               -- list files inside a Unity Catalog volume
+#   iam.access-control:read   -- default, granted automatically
+#   iam.current-user:read     -- default, granted automatically
+#
+# For listing catalogs/schemas/volumes and running pipelines under the
+# user's identity, the simplest setup is to pick "All APIs" in the UI,
+# which downscopes the forwarded token to everything the user can do.
+# If your workspace prefers a tighter scope set, request the granular
+# scopes above plus whatever Databricks publishes for Unity Catalog +
+# Pipelines (these scope names are still evolving in the preview).
+# ---------------------------------------------------------------------------
